@@ -1,16 +1,18 @@
 import { Service, PlatformAccessory, CharacteristicValue } from 'homebridge';
 import { DaikinApi } from './daikinapi.js';
-import { AccessoryContext } from './types.js';
+import { AccessoryContext, FanCirculateMode, ThermostatData } from './types.js';
 import { DaikinOnePlusPlatform } from './platform.js';
 import { assertWritten } from './writeResult.js';
 
 /**
  * Circulate Air Fan
- * Fan can either be on or off
+ * Fan can be off, always on, or follow its thermostat schedule
  * Speed can be set to low, med, or high where the transport supports it
  */
 export class DaikinOnePlusCirculateAirFan {
   private service: Service;
+  private reportedTargetState?: number;
+  private pendingWrite = Promise.resolve();
 
   public constructor(
     private readonly platform: DaikinOnePlusPlatform,
@@ -40,6 +42,11 @@ export class DaikinOnePlusCirculateAirFan {
       })
       .onSet(this.handleActiveSet.bind(this));
 
+    this.service
+      .getCharacteristic(this.platform.Characteristic.TargetFanState)
+      .onGet(this.handleTargetStateGet.bind(this))
+      .onSet(this.handleTargetStateSet.bind(this));
+
     if (this.daikinApi.capabilities.circulateFanSpeed) {
       this.service
         .getCharacteristic(this.platform.Characteristic.RotationSpeed)
@@ -56,10 +63,16 @@ export class DaikinOnePlusCirculateAirFan {
     this.daikinApi.addListener(this.deviceId, this.updateValues.bind(this));
   }
 
-  private updateValues() {
+  private updateValues(data: ThermostatData) {
     this.service.updateCharacteristic(this.platform.Characteristic.Active, this.handleActiveGet());
     if (this.daikinApi.capabilities.circulateFanSpeed) {
       this.service.updateCharacteristic(this.platform.Characteristic.RotationSpeed, this.handleSpeedGet());
+    }
+    const mode = data.fanCirculate;
+    if (mode === FanCirculateMode.SCHEDULE || mode === FanCirculateMode.ALWAYS_ON || mode === FanCirculateMode.OFF) {
+      const { AUTO, MANUAL } = this.platform.Characteristic.TargetFanState;
+      this.reportedTargetState = mode === FanCirculateMode.SCHEDULE ? AUTO : MANUAL;
+      this.service.updateCharacteristic(this.platform.Characteristic.TargetFanState, this.reportedTargetState);
     }
   }
 
@@ -79,10 +92,23 @@ export class DaikinOnePlusCirculateAirFan {
    */
   private async handleActiveSet(value: CharacteristicValue) {
     this.platform.log.debug('%s - Set Circulate Air Fan State: %s', this.accessory.displayName, value);
-    assertWritten(
-      this.platform,
-      await this.daikinApi.setCirculateAirFanActive(this.deviceId, value === this.platform.Characteristic.Active.ACTIVE),
-    );
+    await this.write(() => this.daikinApi.setCirculateAirFanActive(this.deviceId, value === this.platform.Characteristic.Active.ACTIVE));
+  }
+
+  private handleTargetStateGet(): number {
+    if (this.reportedTargetState === undefined) {
+      throw new this.platform.api.hap.HapStatusError(this.platform.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    }
+    return this.reportedTargetState;
+  }
+
+  private async handleTargetStateSet(value: CharacteristicValue) {
+    const { AUTO, MANUAL } = this.platform.Characteristic.TargetFanState;
+    if (value !== AUTO && value !== MANUAL) {
+      throw new this.platform.api.hap.HapStatusError(this.platform.api.hap.HAPStatus.INVALID_VALUE_IN_REQUEST);
+    }
+    const mode = value === AUTO ? FanCirculateMode.SCHEDULE : FanCirculateMode.ALWAYS_ON;
+    await this.write(() => this.daikinApi.setCirculateAirFanMode(this.deviceId, mode));
   }
 
   /**
@@ -115,6 +141,21 @@ export class DaikinOnePlusCirculateAirFan {
   private async handleSpeedSet(value: CharacteristicValue) {
     this.platform.log.debug('%s - Set Circulate Air Fan Speed: %s', this.accessory.displayName, value);
     const newSpeed = Number(value) - 1;
-    assertWritten(this.platform, await this.daikinApi.setCirculateAirFanSpeed(this.deviceId, newSpeed));
+    await this.write(() => this.daikinApi.setCirculateAirFanSpeed(this.deviceId, newSpeed));
+  }
+
+  private async write(request: () => Promise<boolean>) {
+    // HomeKit can set Active, target mode, and speed together. Keep these writes in arrival order.
+    const previous = this.pendingWrite;
+    let release!: () => void;
+    this.pendingWrite = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await previous;
+    try {
+      assertWritten(this.platform, await request());
+    } finally {
+      release();
+    }
   }
 }

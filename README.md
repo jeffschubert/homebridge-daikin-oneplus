@@ -35,8 +35,9 @@
   * One Clean fan
     * Trigger the thermostat to run the fan for a 3 hour One Clean cycle
   * Circulate Air fan
-    * Allows the Circulate Air feature to be toggled between 'off' and 'always on'
-    * Fan speed can be adjusted:
+    * Turn circulation off or on. Turning it on from Off selects Always On.
+    * In HomeKit clients that expose fan mode, Manual selects Always On and Auto resumes the thermostat's saved circulation schedule.
+    * Fan speed can be adjusted where supported:
       * 0% : Off
       * 33% : Low
       * 66% : Medium
@@ -132,7 +133,7 @@ ways is only added once.
 The Local API supports less than the cloud API. In local mode you get mode,
 heating/cooling setpoints, display units, indoor temperature and humidity, the
 System State switches, the Emergency Heat switch (where the system supports
-it) and the Circulate Air fan as on/off only. Outdoor temperature and humidity,
+it) and the Circulate Air fan's on/off and Manual/Auto controls. Outdoor temperature and humidity,
 air quality, the Schedule and Away switches, One Clean, fan speed and target
 humidity aren't available, and those accessories are removed in local mode.
 
