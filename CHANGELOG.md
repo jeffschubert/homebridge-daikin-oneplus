@@ -8,6 +8,12 @@ change — and dependency bumps, formatting and other housekeeping are left out.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+- The Circulate Air fan can select Always On (Manual) or resume the saved
+  circulation schedule (Auto) in Cloud and Local modes.
+
 ## 4.3.0 — 2026-12-06
 
 ### Added

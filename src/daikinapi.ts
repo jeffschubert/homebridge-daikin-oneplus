@@ -14,7 +14,7 @@ import { HistoryStore } from './historyStore.js';
 import { DaikinTransport, TransportCapabilities, logError } from './daikinTransport.js';
 import { resolveDeviceIds } from './deviceIdentity.js';
 
-type DataChanged = () => void;
+type DataChanged = (data: ThermostatData) => void;
 
 // Model and firmware fields are fixed-width and space-padded. Slots the thermostat can't fill
 // come back empty, as dashes, or as non-printable filler.
@@ -84,8 +84,9 @@ export class DaikinApi {
     deviceListeners.add(listener);
 
     // Call listener immediately if data already exists (for initial state)
-    if (this._devices.get(deviceId)?.data) {
-      listener();
+    const data = this._devices.get(deviceId)?.data;
+    if (data) {
+      listener(data);
     }
   }
 
@@ -93,11 +94,11 @@ export class DaikinApi {
     this._listeners.get(deviceId)?.delete(listener);
   }
 
-  private notifyListeners(deviceId: string) {
+  private notifyListeners(deviceId: string, data: ThermostatData) {
     const deviceListeners = this._listeners.get(deviceId);
     if (deviceListeners) {
       for (const listener of deviceListeners) {
-        listener();
+        listener(data);
       }
     }
   }
@@ -151,7 +152,7 @@ export class DaikinApi {
       }
       this._updateCache(device.id, data);
       this.log.debug('Notifying listeners for device %s', device.id);
-      this.notifyListeners(device.id);
+      this.notifyListeners(device.id, data);
       this.log.debug('Recording history for device %s', device.id);
       void this.historyStore.record(device.id, data, this.getTargetTempFromData(data));
     }
@@ -585,10 +586,15 @@ export class DaikinApi {
   }
 
   public async setCirculateAirFanActive(deviceId: string, requestedState: boolean): Promise<boolean> {
-    const requestedData = {
-      fanCirculate: requestedState ? 1 : 0,
-    };
-    return this.putRequest(deviceId, requestedData, 'setCirculateAirFanActive', 'Error updating Circulate Air fan:');
+    // A scene can send Active after selecting Auto. The scheduled fan is already enabled.
+    if (requestedState && this._devices.get(deviceId)?.data?.fanCirculate === FanCirculateMode.SCHEDULE) {
+      return true;
+    }
+    return this.setCirculateAirFanMode(deviceId, requestedState ? FanCirculateMode.ALWAYS_ON : FanCirculateMode.OFF);
+  }
+
+  public async setCirculateAirFanMode(deviceId: string, mode: FanCirculateMode): Promise<boolean> {
+    return this.putRequest(deviceId, { fanCirculate: mode }, 'setCirculateAirFanMode', 'Error updating Circulate Air fan mode:');
   }
 
   public async setCirculateAirFanSpeed(deviceId: string, requestedSpeed: number): Promise<boolean> {
