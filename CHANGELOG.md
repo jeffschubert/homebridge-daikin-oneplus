@@ -8,7 +8,7 @@ change — and dependency bumps, formatting and other housekeeping are left out.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 4.3.0 — 2026-12-06
 
 ### Added
 - Local mode: set Connection Mode to Local to control thermostats directly
