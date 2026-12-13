@@ -23,9 +23,8 @@ export interface MiniSplitData {
   iduOnOff?: boolean;
   /**
    * Indoor unit operating mode. Confirmed against mode captures in issue #56:
-   * 0 = fan only, 1 = heat, 2 = cool, 5 = dry. 3 was observed only while iduOnOff was false,
-   * which is consistent with auto but unproven; fan, dry, and anything unrecognized fall back
-   * to off since HomeKit thermostats have no fan or dry mode.
+   * 0 = fan only, 1 = heat, 2 = cool, 3 = auto, 5 = dry. Fan and dry fall back to
+   * off since HomeKit thermostats have no fan or dry mode.
    */
   iduOperatingMode?: number;
   /** User-assigned device name from the Daikin app, e.g. 'Garage Heat Pump' */
