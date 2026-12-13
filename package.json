@@ -1,7 +1,7 @@
 {
   "displayName": "Homebridge Daikin One+",
   "name": "homebridge-daikin-oneplus",
-  "version": "4.1.1",
+  "version": "4.3.1-minisplit.0",
   "description": "Control a Daikin One+ thermostat.",
   "license": "Apache-2.0",
   "repository": {
@@ -29,6 +29,7 @@
     "build": "rimraf ./dist && tsc",
     "verify": "npm run format:check && npm run lint && npm run build",
     "prepublishOnly": "npm run verify",
+    "prepare": "npm run build",
     "debug": "npm run prepublishOnly && npm link && homebridge -D"
   },
   "keywords": [
