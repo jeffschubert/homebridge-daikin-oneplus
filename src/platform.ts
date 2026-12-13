@@ -197,7 +197,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       const dName = this.accessoryName(device, 'Emergency Heat');
       if (existingAccessory) {
         // the accessory already exists
-        existingAccessory.displayName = dName;
+        this.syncAccessoryName(existingAccessory, dName);
         existingAccessory.context.device = device;
         this.log.debug('Restoring existing emergency heat switch from cache:', existingAccessory.displayName);
         new DaikinOnePlusEmergencyHeatSwitch(this, existingAccessory, device.id, this.daikinApi);
@@ -226,7 +226,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       const dName = this.accessoryName(device, 'One Clean');
       if (existingAccessory) {
         // the accessory already exists
-        existingAccessory.displayName = dName;
+        this.syncAccessoryName(existingAccessory, dName);
         existingAccessory.context.device = device;
         this.log.debug('Restoring existing one clean fan from cache:', existingAccessory.displayName);
         new DaikinOnePlusOneCleanFan(this, existingAccessory, device.id, this.daikinApi);
@@ -255,7 +255,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       const dName = this.accessoryName(device, 'Circulate Air');
       if (existingAccessory) {
         // the accessory already exists
-        existingAccessory.displayName = dName;
+        this.syncAccessoryName(existingAccessory, dName);
         existingAccessory.context.device = device;
         this.log.debug('Restoring existing circulate air fan from cache:', existingAccessory.displayName);
         new DaikinOnePlusCirculateAirFan(this, existingAccessory, device.id, this.daikinApi);
@@ -284,7 +284,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       const dName = this.accessoryName(device, 'Schedule State');
       if (existingAccessory) {
         // the accessory already exists
-        existingAccessory.displayName = dName;
+        this.syncAccessoryName(existingAccessory, dName);
         existingAccessory.context.device = device;
         this.log.debug('Restoring existing schedule switch from cache:', existingAccessory.displayName);
         new DaikinOnePlusScheduleSwitch(this, existingAccessory, device.id, this.daikinApi);
@@ -313,7 +313,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       const dName = this.accessoryName(device, 'Away State');
       if (existingAccessory) {
         // the accessory already exists
-        existingAccessory.displayName = dName;
+        this.syncAccessoryName(existingAccessory, dName);
         existingAccessory.context.device = device;
         this.log.debug('Restoring existing away switch from cache:', existingAccessory.displayName);
         new DaikinOnePlusAwaySwitch(this, existingAccessory, device.id, this.daikinApi);
@@ -353,7 +353,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       if (deviceData && deviceData.aqIndoorAvailable) {
         if (existingAccessory) {
           // the accessory already exists
-          existingAccessory.displayName = dName;
+          this.syncAccessoryName(existingAccessory, dName);
           existingAccessory.context.device = device;
           this.log.debug('Restoring existing indoor Air Quality sensor from cache:', existingAccessory.displayName);
           new DaikinOnePlusAQSensor(this, existingAccessory, device.id, this.daikinApi, true);
@@ -387,7 +387,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       if (deviceData && deviceData.aqOutdoorAvailable) {
         if (existingAccessory) {
           // the accessory already exists
-          existingAccessory.displayName = dName;
+          this.syncAccessoryName(existingAccessory, dName);
           existingAccessory.context.device = device;
           this.log.debug('Restoring existing outdoor Air Quality sensor from cache:', existingAccessory.displayName);
           new DaikinOnePlusAQSensor(this, existingAccessory, device.id, this.daikinApi, false);
@@ -420,7 +420,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       if (deviceData && deviceData.humIndoor !== undefined) {
         if (existingAccessory) {
           // the accessory already exists
-          existingAccessory.displayName = dName;
+          this.syncAccessoryName(existingAccessory, dName);
           existingAccessory.context.device = device;
           this.log.debug('Restoring existing indoor humidity sensor from cache:', existingAccessory.displayName);
           new DaikinOnePlusHumidity(this, existingAccessory, device.id, this.daikinApi, true);
@@ -454,7 +454,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       if (deviceData && deviceData.humOutdoor !== undefined) {
         if (existingAccessory) {
           // the accessory already exists
-          existingAccessory.displayName = dName;
+          this.syncAccessoryName(existingAccessory, dName);
           existingAccessory.context.device = device;
           this.log.debug('Restoring existing outdoor humidity sensor from cache:', existingAccessory.displayName);
           new DaikinOnePlusHumidity(this, existingAccessory, device.id, this.daikinApi, false);
@@ -486,7 +486,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       const dName = this.accessoryName(device, 'Thermostat');
       if (existingAccessory) {
         // the accessory already exists
-        existingAccessory.displayName = dName;
+        this.syncAccessoryName(existingAccessory, dName);
         existingAccessory.context.device = device;
         this.log.debug('Restoring existing thermostat from cache:', existingAccessory.displayName);
         new DaikinOnePlusThermostat(this, existingAccessory, device.id, this.daikinApi);
@@ -541,7 +541,7 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       const dName = this.accessoryName(device, name);
       if (existingAccessory) {
         // the accessory already exists
-        existingAccessory.displayName = dName;
+        this.syncAccessoryName(existingAccessory, dName);
         existingAccessory.context.device = device;
         this.log.debug(`Restoring existing system ${name} state switch from cache:`, existingAccessory.displayName);
         new DaikinOnePlusStateSwitch(this, existingAccessory, device.id, this.daikinApi, state);
@@ -563,6 +563,24 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
 
   private accessoryName(device: Thermostat, accessory: string) {
     return this.config.includeDeviceName ? `${device.name} ${accessory}` : accessory;
+  }
+
+  /**
+   * Restored accessories keep the name they were first registered under. displayName alone only
+   * affects new accessories and the homebridge log; the Home app reads each service's Name
+   * characteristic, so that is what has to change for a rename to reach existing tiles.
+   */
+  private syncAccessoryName(accessory: PlatformAccessory<AccessoryContext>, name: string) {
+    if (accessory.displayName === name) {
+      return;
+    }
+    this.log.info('Renaming accessory %s -> %s. The Home app may need a restart to show the new name.', accessory.displayName, name);
+    accessory.displayName = name;
+    for (const service of accessory.services) {
+      if (service.testCharacteristic(this.Characteristic.Name)) {
+        service.setCharacteristic(this.Characteristic.Name, name);
+      }
+    }
   }
 
   private debug(message: string, ...parameters: unknown[]): void {
