@@ -133,9 +133,10 @@ ways is only added once.
 The Local API supports less than the cloud API. In local mode you get mode,
 heating/cooling setpoints, display units, indoor temperature and humidity, the
 System State switches, the Emergency Heat switch (where the system supports
-it) and the Circulate Air fan's on/off and Manual/Auto controls. Outdoor temperature and humidity,
-air quality, the Schedule and Away switches, One Clean, fan speed and target
-humidity aren't available, and those accessories are removed in local mode.
+it) and the Circulate Air fan's on/off and Manual/Auto controls. Outdoor
+temperature and humidity, air quality, the Schedule and Away switches, One
+Clean, fan speed and target humidity aren't available, and those accessories
+are removed in local mode.
 
 Your Daikin login and local thermostat list can both stay in the config, so
 switching modes only means changing `connectionMode`; the other mode's settings

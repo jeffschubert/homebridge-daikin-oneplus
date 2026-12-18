@@ -1,6 +1,6 @@
 import { Service, PlatformAccessory, CharacteristicValue } from 'homebridge';
 import { DaikinApi } from './daikinapi.js';
-import { AccessoryContext, FanCirculateMode, ThermostatData } from './types.js';
+import { AccessoryContext, FanCirculateMode } from './types.js';
 import { DaikinOnePlusPlatform } from './platform.js';
 import { assertWritten } from './writeResult.js';
 
@@ -11,7 +11,6 @@ import { assertWritten } from './writeResult.js';
  */
 export class DaikinOnePlusCirculateAirFan {
   private service: Service;
-  private reportedTargetState?: number;
   private pendingWrite = Promise.resolve();
 
   public constructor(
@@ -63,16 +62,13 @@ export class DaikinOnePlusCirculateAirFan {
     this.daikinApi.addListener(this.deviceId, this.updateValues.bind(this));
   }
 
-  private updateValues(data: ThermostatData) {
+  private updateValues() {
     this.service.updateCharacteristic(this.platform.Characteristic.Active, this.handleActiveGet());
     if (this.daikinApi.capabilities.circulateFanSpeed) {
       this.service.updateCharacteristic(this.platform.Characteristic.RotationSpeed, this.handleSpeedGet());
     }
-    const mode = data.fanCirculate;
-    if (mode === FanCirculateMode.SCHEDULE || mode === FanCirculateMode.ALWAYS_ON || mode === FanCirculateMode.OFF) {
-      const { AUTO, MANUAL } = this.platform.Characteristic.TargetFanState;
-      this.reportedTargetState = mode === FanCirculateMode.SCHEDULE ? AUTO : MANUAL;
-      this.service.updateCharacteristic(this.platform.Characteristic.TargetFanState, this.reportedTargetState);
+    if (this.daikinApi.getCirculateAirFanMode(this.deviceId) !== undefined) {
+      this.service.updateCharacteristic(this.platform.Characteristic.TargetFanState, this.handleTargetStateGet());
     }
   }
 
@@ -96,10 +92,12 @@ export class DaikinOnePlusCirculateAirFan {
   }
 
   private handleTargetStateGet(): number {
-    if (this.reportedTargetState === undefined) {
+    const mode = this.daikinApi.getCirculateAirFanMode(this.deviceId);
+    if (mode === undefined) {
       throw new this.platform.api.hap.HapStatusError(this.platform.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
     }
-    return this.reportedTargetState;
+    const { AUTO, MANUAL } = this.platform.Characteristic.TargetFanState;
+    return mode === FanCirculateMode.SCHEDULE ? AUTO : MANUAL;
   }
 
   private async handleTargetStateSet(value: CharacteristicValue) {

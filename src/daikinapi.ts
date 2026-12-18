@@ -14,7 +14,7 @@ import { HistoryStore } from './historyStore.js';
 import { DaikinTransport, TransportCapabilities, logError } from './daikinTransport.js';
 import { resolveDeviceIds } from './deviceIdentity.js';
 
-type DataChanged = (data: ThermostatData) => void;
+type DataChanged = () => void;
 
 // Model and firmware fields are fixed-width and space-padded. Slots the thermostat can't fill
 // come back empty, as dashes, or as non-printable filler.
@@ -84,9 +84,8 @@ export class DaikinApi {
     deviceListeners.add(listener);
 
     // Call listener immediately if data already exists (for initial state)
-    const data = this._devices.get(deviceId)?.data;
-    if (data) {
-      listener(data);
+    if (this._devices.get(deviceId)?.data) {
+      listener();
     }
   }
 
@@ -94,11 +93,11 @@ export class DaikinApi {
     this._listeners.get(deviceId)?.delete(listener);
   }
 
-  private notifyListeners(deviceId: string, data: ThermostatData) {
+  private notifyListeners(deviceId: string) {
     const deviceListeners = this._listeners.get(deviceId);
     if (deviceListeners) {
       for (const listener of deviceListeners) {
-        listener(data);
+        listener();
       }
     }
   }
@@ -152,7 +151,7 @@ export class DaikinApi {
       }
       this._updateCache(device.id, data);
       this.log.debug('Notifying listeners for device %s', device.id);
-      this.notifyListeners(device.id, data);
+      this.notifyListeners(device.id);
       this.log.debug('Recording history for device %s', device.id);
       void this.historyStore.record(device.id, data, this.getTargetTempFromData(data));
     }
@@ -381,6 +380,10 @@ export class DaikinApi {
 
   public getCirculateAirFanSpeed(deviceId: string): number {
     return this._devices.get(deviceId)?.data?.fanCirculateSpeed ?? 0;
+  }
+
+  public getCirculateAirFanMode(deviceId: string): FanCirculateMode | undefined {
+    return this._devices.get(deviceId)?.data?.fanCirculate;
   }
 
   public getTargetTemp(deviceId: string): number {
