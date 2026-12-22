@@ -382,6 +382,10 @@ export class DaikinApi {
     return this._devices.get(deviceId)?.data?.fanCirculateSpeed ?? 0;
   }
 
+  public getCirculateAirFanMode(deviceId: string): FanCirculateMode | undefined {
+    return this._devices.get(deviceId)?.data?.fanCirculate;
+  }
+
   public getTargetTemp(deviceId: string): number {
     const data = this._devices.get(deviceId)?.data;
     return this.getTargetTempFromData(data);
@@ -585,10 +589,15 @@ export class DaikinApi {
   }
 
   public async setCirculateAirFanActive(deviceId: string, requestedState: boolean): Promise<boolean> {
-    const requestedData = {
-      fanCirculate: requestedState ? 1 : 0,
-    };
-    return this.putRequest(deviceId, requestedData, 'setCirculateAirFanActive', 'Error updating Circulate Air fan:');
+    // A scene can send Active after selecting Auto. The scheduled fan is already enabled.
+    if (requestedState && this._devices.get(deviceId)?.data?.fanCirculate === FanCirculateMode.SCHEDULE) {
+      return true;
+    }
+    return this.setCirculateAirFanMode(deviceId, requestedState ? FanCirculateMode.ALWAYS_ON : FanCirculateMode.OFF);
+  }
+
+  public async setCirculateAirFanMode(deviceId: string, mode: FanCirculateMode): Promise<boolean> {
+    return this.putRequest(deviceId, { fanCirculate: mode }, 'setCirculateAirFanMode', 'Error updating Circulate Air fan mode:');
   }
 
   public async setCirculateAirFanSpeed(deviceId: string, requestedSpeed: number): Promise<boolean> {
