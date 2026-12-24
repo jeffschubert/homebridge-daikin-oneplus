@@ -21,6 +21,7 @@ export class DaikinOnePlusHumidity {
     // set accessory information
     this.accessory
       .getService(this.platform.Service.AccessoryInformation)!
+      .setCharacteristic(this.platform.Characteristic.Name, accessory.displayName)
       .setCharacteristic(this.platform.Characteristic.Manufacturer, 'Daikin')
       .setCharacteristic(this.platform.Characteristic.Model, accessory.context.device.model)
       .setCharacteristic(this.platform.Characteristic.SerialNumber, accessory.context.device.id)
