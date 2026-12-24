@@ -11,7 +11,7 @@ import {
   ThermostatMode,
 } from './types.js';
 import { HistoryStore } from './historyStore.js';
-import { describeMiniSplit, isMiniSplitData, normalizeMiniSplitData, toMiniSplitUpdate } from './miniSplit.js';
+import { describeMiniSplit, isMiniSplitData, MiniSplitData, normalizeMiniSplitData, toMiniSplitUpdate } from './miniSplit.js';
 
 /**
  * Token response from the Daikin authentication API.
@@ -345,6 +345,14 @@ export class DaikinApi {
     const data: ThermostatData | undefined = await this.getRequest(getDeviceUrl(deviceId));
     if (data && isMiniSplitData(data)) {
       this._miniSplits.add(deviceId);
+      // The /devices list names mini splits after the wifi adapter SSID (e.g. 'DaikinAP56256').
+      // The adapter's user-assigned name is what the Daikin app shows, so prefer it. This runs
+      // before accessories are created in discoverDevices, so everything picks up the fix.
+      const device = this._devices.get(deviceId);
+      const assignedName = (data as MiniSplitData).adptDeviceName;
+      if (device && assignedName) {
+        device.name = assignedName;
+      }
       return normalizeMiniSplitData(data);
     }
     return data;
@@ -583,6 +591,14 @@ export class DaikinApi {
     return this._devices.get(deviceId)?.data?.geofencingAway ?? false;
   }
 
+  public getEconoMode(deviceId: string): boolean {
+    return this._devices.get(deviceId)?.data?.econoMode ?? false;
+  }
+
+  public getPowerfulMode(deviceId: string): boolean {
+    return this._devices.get(deviceId)?.data?.powerfulMode ?? false;
+  }
+
   public setEmergencyHeatEnabled(deviceId: string, enabled: boolean): void {
     this._emergencyHeatEnabled.set(deviceId, enabled);
   }
@@ -779,6 +795,14 @@ export class DaikinApi {
       }
     }
     return this.putRequest(deviceId, requestedData, 'setAwayState', 'Error updating away state:');
+  }
+
+  public async setEconoMode(deviceId: string, requestedState: boolean): Promise<boolean> {
+    return this.putRequest(deviceId, { econoMode: requestedState }, 'setEconoMode', 'Error updating econo mode:');
+  }
+
+  public async setPowerfulMode(deviceId: string, requestedState: boolean): Promise<boolean> {
+    return this.putRequest(deviceId, { powerfulMode: requestedState }, 'setPowerfulMode', 'Error updating powerful mode:');
   }
 
   /**

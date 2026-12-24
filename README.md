@@ -32,6 +32,8 @@
     * Useful for triggering Home automations when the system starts or stops the pertinent state(s).
   * Emergency Heat switch
     * Display and set thermostat's emergency/auxiliary heat state
+  * Econo and Powerful switches (mini splits only)
+    * Display and set the unit's econo and powerful operation
   * One Clean fan
     * Trigger the thermostat to run the fan for a 3 hour One Clean cycle
   * Circulate Air fan
@@ -101,6 +103,8 @@ The easiest way to configure this plugin is via [Homebridge Config UI X](https:/
     "enableStateSwitches": false,         // If true, enable switch accessories that indicate the current running state of thermostats found in Daikin account.
     "autoResumeSchedule": false,        // If true, enable schedule after Away switch is toggled off.
     "enableEmergencyHeatSwitch": false, // If true, enable switch accessory to request auxiliary/emergency heat only.
+    "enableEconoSwitch": false,         // If true, enable switch accessory to get/set econo operation. Mini splits only.
+    "enablePowerfulSwitch": false,      // If true, enable switch accessory to get/set powerful operation. Mini splits only.
     "enableOneCleanFan": false,         // If true, enable fan accessory that allows the user to run one clean.
     "enableCirculateAirFan": false,     // If true, enable fan accessory that allows the user to run the fan constantly at the specified speed.
     "enableScheduleSwitch": false,      // If true, enable switch accessory to get/set the Schedule state of thermostats found in Daikin account.

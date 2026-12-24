@@ -10,7 +10,7 @@ import { EquipmentStatus, TemperatureUnit, ThermostatData, ThermostatMode, Therm
  * and translates writes back on the way out. Everything downstream of `DaikinApi` is unaware
  * that mini splits exist.
  *
- * Field mapping courtesy of @emmeram's capture in
+ * Field mapping courtesy of @emmeram's and @croadfeldt's captures in
  * https://github.com/jeffschubert/homebridge-daikin-oneplus/issues/56.
  */
 
@@ -22,13 +22,17 @@ export interface MiniSplitData {
   /** Indoor unit power state */
   iduOnOff?: boolean;
   /**
-   * Indoor unit operating mode, numbered the same as ThermostatMode. In the issue #56 capture
-   * this was 2 while iduTargetTemp matched iduCoolSetpoint rather than iduHeatSetpoint, which
-   * agrees with ThermostatMode.COOL. Values outside the enum are treated as off.
+   * Indoor unit operating mode. Confirmed against mode captures in issue #56:
+   * 0 = fan only, 1 = heat, 2 = cool, 3 = auto, 5 = dry. Fan and dry fall back to
+   * off since HomeKit thermostats have no fan or dry mode.
    */
-  iduOperatingMode?: ThermostatMode;
+  iduOperatingMode?: number;
+  /** User-assigned device name from the Daikin app, e.g. 'Garage Heat Pump' */
+  adptDeviceName?: string;
   /** Current room temperature in Celsius */
   iduRoomTemp?: number;
+  /** Current indoor relative humidity percentage (0-100) */
+  iduRoomHum?: number;
   /** Setpoint for the active mode in Celsius */
   iduTargetTemp?: number;
   /** Cooling setpoint in Celsius */
@@ -39,10 +43,14 @@ export interface MiniSplitData {
   iduTargetHumidity?: number;
   /** Whether the indoor unit is actively calling for conditioning */
   iduThermoState?: boolean;
+  /** Whether econo (energy-saving) operation is enabled */
+  iduEconoModeSetting?: boolean;
   /** Outdoor temperature in Celsius */
   oduOutdoorTemp?: number;
   /** Whether the outdoor compressor is running */
   oduCompOnOff?: boolean;
+  /** Whether powerful (maximum output) operation is requested */
+  oduPowerfulOperationRequest?: boolean;
   /** Whether a schedule is active */
   schedEnabled?: boolean;
   /** Adapter firmware type, e.g. 'wlan_adp_gen4' */
@@ -134,12 +142,16 @@ export const normalizeMiniSplitData = (data: object): ThermostatData => {
     units: TemperatureUnit.CELSIUS,
     tempIndoor: miniSplit.iduRoomTemp,
     tempOutdoor: miniSplit.oduOutdoorTemp,
+    // Reported by the indoor unit where available; absent on some models.
+    humIndoor: miniSplit.iduRoomHum,
     hspActive: miniSplit.iduHeatSetpoint,
     hspHome: miniSplit.iduHeatSetpoint,
     cspActive: miniSplit.iduCoolSetpoint,
     cspHome: miniSplit.iduCoolSetpoint,
     humSP: miniSplit.iduTargetHumidity,
     schedEnabled: miniSplit.schedEnabled,
+    econoMode: miniSplit.iduEconoModeSetting,
+    powerfulMode: miniSplit.oduPowerfulOperationRequest,
     // No geofencing, no manual hold, and no aux heat on a mini split.
     schedOverride: 0,
     geofencingAway: false,
@@ -193,6 +205,12 @@ export const toMiniSplitUpdate = (update: ThermostatUpdate): { data: MiniSplitDa
         break;
       case 'schedEnabled':
         data.schedEnabled = value as boolean;
+        break;
+      case 'econoMode':
+        data.iduEconoModeSetting = value as boolean;
+        break;
+      case 'powerfulMode':
+        data.oduPowerfulOperationRequest = value as boolean;
         break;
       // Silently dropped: the plugin sets these alongside supported fields rather than on their
       // own, and a mini split simply has no such concept.
