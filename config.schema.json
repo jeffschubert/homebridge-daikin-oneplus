@@ -101,6 +101,18 @@
         "type": "boolean",
         "default": false
       },
+      "enableEconoSwitch": {
+        "title": "Enable Econo Switch",
+        "description": "Enable switch to turn econo operation on and off. Mini splits only.",
+        "type": "boolean",
+        "default": false
+      },
+      "enablePowerfulSwitch": {
+        "title": "Enable Powerful Switch",
+        "description": "Enable switch to turn powerful operation on and off. Mini splits only.",
+        "type": "boolean",
+        "default": false
+      },
       "enableOneCleanFan": {
         "title": "Enable One Clean Fan",
         "description": "Enable fan that allows the user to run one clean.",
@@ -220,6 +232,8 @@
         "enableStateSwitches",
         "autoResumeSchedule",
         "enableEmergencyHeatSwitch",
+        "enableEconoSwitch",
+        "enablePowerfulSwitch",
         "enableOneCleanFan",
         "enableCirculateAirFan"
       ]

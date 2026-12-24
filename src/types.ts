@@ -160,6 +160,14 @@ export interface ThermostatData {
   /** Fan circulation duration per hour (0=full, 1=5min, 2=15min, 3=30min, 4=45min) */
   fanCirculateDuration?: number;
 
+  // === Mini Split Options ===
+  // Only present on mini splits; see miniSplit.ts.
+
+  /** Whether econo (energy-saving) operation is enabled */
+  econoMode?: boolean;
+  /** Whether powerful (maximum output) operation is requested */
+  powerfulMode?: boolean;
+
   // === One Clean (Air Cleaning) ===
 
   /** Whether One Clean fan cycle is active */
@@ -266,6 +274,8 @@ export interface DaikinOptions {
   enableScheduleSwitch: boolean;
   enableAwaySwitch: boolean;
   enableStateSwitches: boolean;
+  enableEconoSwitch: boolean;
+  enablePowerfulSwitch: boolean;
   ignoreIndoorAqi: boolean;
   ignoreOutdoorAqi: boolean;
   ignoreIndoorHumSensor: boolean;

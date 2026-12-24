@@ -150,6 +150,8 @@ export const normalizeMiniSplitData = (data: object): ThermostatData => {
     cspHome: miniSplit.iduCoolSetpoint,
     humSP: miniSplit.iduTargetHumidity,
     schedEnabled: miniSplit.schedEnabled,
+    econoMode: miniSplit.iduEconoModeSetting,
+    powerfulMode: miniSplit.oduPowerfulOperationRequest,
     // No geofencing, no manual hold, and no aux heat on a mini split.
     schedOverride: 0,
     geofencingAway: false,
@@ -203,6 +205,12 @@ export const toMiniSplitUpdate = (update: ThermostatUpdate): { data: MiniSplitDa
         break;
       case 'schedEnabled':
         data.schedEnabled = value as boolean;
+        break;
+      case 'econoMode':
+        data.iduEconoModeSetting = value as boolean;
+        break;
+      case 'powerfulMode':
+        data.oduPowerfulOperationRequest = value as boolean;
         break;
       // Silently dropped: the plugin sets these alongside supported fields rather than on their
       // own, and a mini split simply has no such concept.

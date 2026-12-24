@@ -591,6 +591,14 @@ export class DaikinApi {
     return this._devices.get(deviceId)?.data?.geofencingAway ?? false;
   }
 
+  public getEconoMode(deviceId: string): boolean {
+    return this._devices.get(deviceId)?.data?.econoMode ?? false;
+  }
+
+  public getPowerfulMode(deviceId: string): boolean {
+    return this._devices.get(deviceId)?.data?.powerfulMode ?? false;
+  }
+
   public setEmergencyHeatEnabled(deviceId: string, enabled: boolean): void {
     this._emergencyHeatEnabled.set(deviceId, enabled);
   }
@@ -787,6 +795,14 @@ export class DaikinApi {
       }
     }
     return this.putRequest(deviceId, requestedData, 'setAwayState', 'Error updating away state:');
+  }
+
+  public async setEconoMode(deviceId: string, requestedState: boolean): Promise<boolean> {
+    return this.putRequest(deviceId, { econoMode: requestedState }, 'setEconoMode', 'Error updating econo mode:');
+  }
+
+  public async setPowerfulMode(deviceId: string, requestedState: boolean): Promise<boolean> {
+    return this.putRequest(deviceId, { powerfulMode: requestedState }, 'setPowerfulMode', 'Error updating powerful mode:');
   }
 
   /**

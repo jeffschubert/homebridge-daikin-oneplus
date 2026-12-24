@@ -7,6 +7,7 @@ import { DaikinOnePlusHumidity } from './platformHumidity.js';
 import { DaikinOnePlusScheduleSwitch } from './platformScheduleSwitch.js';
 import { DaikinOnePlusAwaySwitch } from './platformAwaySwitch.js';
 import { DaikinOnePlusStateSwitch } from './platformStateSwitch.js';
+import { DaikinOnePlusMiniSplitSwitch, MiniSplitOption } from './platformMiniSplitSwitch.js';
 import { DaikinApi } from './daikinapi.js';
 import { DaikinOnePlusEmergencyHeatSwitch } from './platformEmergencyHeatSwitch.js';
 import { DaikinOnePlusOneCleanFan } from './platformOneCleanFan.js';
@@ -73,6 +74,8 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       enableScheduleSwitch: !!config.enableScheduleSwitch,
       enableAwaySwitch: !!config.enableAwaySwitch,
       enableStateSwitches: !!config.enableStateSwitches,
+      enableEconoSwitch: !!config.enableEconoSwitch,
+      enablePowerfulSwitch: !!config.enablePowerfulSwitch,
       ignoreIndoorAqi: !!config.ignoreIndoorAqi,
       ignoreOutdoorAqi: !!config.ignoreOutdoorAqi,
       ignoreIndoorHumSensor: !!config.ignoreIndoorHumSensor,
@@ -185,6 +188,8 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
       this.discoverEmergencyHeatSwitch(device);
       this.discoverOneCleanFan(device);
       this.discoverCirculateAirFan(device);
+      this.discoverMiniSplitSwitch(device, deviceData, 'econoMode', 'Econo', this.config.enableEconoSwitch);
+      this.discoverMiniSplitSwitch(device, deviceData, 'powerfulMode', 'Powerful', this.config.enablePowerfulSwitch);
     }
   }
 
@@ -213,6 +218,43 @@ export class DaikinOnePlusPlatform implements DynamicPlatformPlugin {
     } else if (existingAccessory) {
       //Delete any existing Emergency Heat switch
       this.log.debug('Removing emergency heat switch from cache:', existingAccessory.displayName);
+      this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [existingAccessory]);
+    }
+  }
+
+  private discoverMiniSplitSwitch(
+    device: Thermostat,
+    deviceData: ThermostatData | undefined,
+    option: MiniSplitOption,
+    name: string,
+    enabled: boolean,
+  ) {
+    const uuid = this.api.hap.uuid.generate(`${device.id}_${option}`);
+    this.log.debug('Checking for %s switch...', name);
+    const existingAccessory = this.accessories.find(accessory => accessory.UUID === uuid);
+    // Only mini splits report these options. If the data couldn't be read at startup, keep a
+    // switch that already exists rather than removing it from the user's rooms and automations.
+    const supported = deviceData ? deviceData[option] !== undefined : existingAccessory !== undefined;
+
+    if (enabled && supported) {
+      const dName = this.accessoryName(device, name);
+      if (existingAccessory) {
+        // the accessory already exists
+        existingAccessory.displayName = dName;
+        existingAccessory.context.device = device;
+        this.log.debug('Restoring existing %s switch from cache:', name, existingAccessory.displayName);
+        new DaikinOnePlusMiniSplitSwitch(this, existingAccessory, device.id, this.daikinApi, option);
+      } else {
+        // the accessory does not yet exist, so we need to create it
+        this.log.debug('Adding new %s switch:', name, dName);
+
+        const accessory = new this.api.platformAccessory<AccessoryContext>(dName, uuid);
+        accessory.context.device = device;
+        new DaikinOnePlusMiniSplitSwitch(this, accessory, device.id, this.daikinApi, option);
+        this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+      }
+    } else if (existingAccessory) {
+      this.log.debug('Removing %s switch from cache:', name, existingAccessory.displayName);
       this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [existingAccessory]);
     }
   }
