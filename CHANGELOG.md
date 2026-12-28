@@ -13,6 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 - The Circulate Air fan can select Always On (Manual) or resume the saved
   circulation schedule (Auto) in Cloud and Local modes.
+- Node.js 26 is now a supported version, so Homebridge no longer warns about it.
 
 ## 4.3.0 — 2026-12-06
 
